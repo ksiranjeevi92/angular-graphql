@@ -8,17 +8,32 @@ import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 import { provideHttpClient } from '@angular/common/http';
-import { provideApollo } from 'apollo-angular';
+import { APOLLO_FLAGS, provideApollo } from 'apollo-angular';
 
-import { ApolloClientOptions, InMemoryCache } from '@apollo/client/core';
+import {
+  ApolloClientOptions,
+  ApolloLink,
+  InMemoryCache,
+} from '@apollo/client/core';
 import { HttpLink } from 'apollo-angular/http';
+import { setContext } from '@apollo/client/link/context';
 import { environments } from '../environments/environments.development';
 
 export function createApollo(): ApolloClientOptions<any> {
   const uri: string = environments.apiUrl;
   const httpLink: HttpLink = inject(HttpLink);
+  const auth = setContext(() => {
+    return {
+      headers: {
+        Auth: 'test',
+      },
+    };
+  });
   return {
-    link: httpLink.create({ uri }),
+    link: ApolloLink.from([
+      auth,
+      httpLink.create({ uri, withCredentials: false }),
+    ]),
     cache: new InMemoryCache(),
   };
 }
@@ -31,5 +46,11 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(),
     provideApollo(createApollo),
+    {
+      provide: APOLLO_FLAGS,
+      useValue: {
+        useIntialLoading: true,
+      },
+    },
   ],
 };
